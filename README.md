@@ -62,10 +62,11 @@ Installing over the environment replaces compas, so it compares runs, not format
 another compas *next to* the locked one in the same report, add it as a variant:
 
 ```bash
-uv run python -m compas_benchmarks.serialization.run --variant py3=git:remove-future
+uv run python -m compas_benchmarks.serialization.run --variant compas3=compas==3.0.0 --variant-formats json compas_pb
 ```
 
-This reports an extra `json@py3` format: `json` measured against the `remove-future` branch.
+This reports extra `json@compas3` and `compas_pb@compas3` formats: `json` and `compas_pb`
+measured against compas 3.0.0, with the latest compas_pb that supports it.
 compas cannot be swapped inside a running process, so each variant gets its own throwaway
 environment (built with uv, from its cache) and the runner runs there as a worker; its rows
 are merged into the report, with ratios taken against the main `json`. `NAME=SOURCE` takes
@@ -77,11 +78,18 @@ does not install fails the run immediately; the report header records which comp
 A branch under test may need fixes that have not landed on it yet. Patches in
 `patches/compas/<ref>/*.patch` are applied, in name order, to a `git:<ref>` variant before it
 is installed. A patch the branch already contains is skipped (and reported as deletable), so
-it can stay until the branch catches up. `remove-future` currently carries one:
-`Curve.frame` / `Surface.frame` accepting frame components again, which `compas_pb` relies on. Create one with `git format-patch` in a compas checkout.
+it can stay until the branch catches up. `remove-future` carries one: `Curve.frame` /
+`Surface.frame` accepting frame components again, which `compas_pb` relied on. Create one with
+`git format-patch` in a compas checkout.
 
-CI measures `py3=git:remove-future` on every run; the `compas_variants` input changes the list
-(space-separated, or `none`).
+The baseline is the latest compas 2.x: `[tool.uv] constraint-dependencies` keeps the lock below
+compas 3, which also locks the last compas_pb release for 2.x (compas_pb 1.3 needs compas 3).
+The constraint applies to the lock only; variant environments are installed without it.
+
+CI measures `compas3=compas==3.0.0` with `json compas_pb` on every run, so each report sets
+the 2.x baseline next to the released 3.x and the latest compas_pb for each; the
+`compas_variants` input changes the list (space-separated, or `none`) and `variant_formats`
+what each variant measures.
 
 ## Run
 

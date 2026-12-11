@@ -139,9 +139,9 @@ def relabel(variant_rows, name, baseline_rows):
     return relabeled
 
 
-def _run_checked(command, what):
+def _run_checked(command, what, cwd=None):
     try:
-        return subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True).stdout
+        return subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True, cwd=cwd).stdout
     except (OSError, subprocess.CalledProcessError) as error:
         raise SystemExit("Could not {}: {}".format(what, error))
 
@@ -210,10 +210,13 @@ def prepared(variant, progress=True, patches_dir=None):
         python = os.path.join(env_dir, "Scripts" if os.name == "nt" else "bin", "python")
         _run_checked([uv, "venv", "--quiet", "--python", sys.executable, env_dir], "create the environment for variant {!r}".format(variant.name))
         # --refresh-package: a branch name must be re-resolved to its current commit, and a
-        # local checkout rebuilt, rather than served from uv's cache.
+        # local checkout rebuilt, rather than served from uv's cache. Run from the workdir:
+        # uv pip reads this project's [tool.uv] from the working directory, and its lock-only
+        # `compas<3` constraint for the baseline must not apply to a variant.
         _run_checked(
             [uv, "pip", "install", "--quiet", "--python", python, "--refresh-package", "compas", "{}[formats]".format(PROJECT_ROOT), requirement],
             "install {!r} for variant {!r}".format(requirement, variant.name),
+            cwd=workdir,
         )
         version = _run_checked([python, "-c", "import compas; print(compas.__version__)"], "import compas in variant {!r}".format(variant.name)).strip()
         if source is None:
@@ -221,6 +224,13 @@ def prepared(variant, progress=True, patches_dir=None):
             line = next((line.strip() for line in frozen.splitlines() if line.startswith("compas @ ")), None)
             source = line[len("compas @ ") :] if line else None
         description = "compas {} ({})".format(version, source) if source else "compas {}".format(version)
+        # compas_pb follows compas (1.3 needs compas 3, 1.2 compas 2), so a variant resolves its own.
+        pb_version = _run_checked(
+            [python, "-c", "import importlib.metadata as m\ntry: print(m.version('compas_pb'))\nexcept m.PackageNotFoundError: pass"],
+            "read the compas_pb version of variant {!r}".format(variant.name),
+        ).strip()
+        if pb_version:
+            description += ", compas_pb {}".format(pb_version)
 
         yield Environment(variant.name, python, description)
 

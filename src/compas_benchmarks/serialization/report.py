@@ -376,7 +376,7 @@ def build_html(rows, meta=None):
             subjects.append(r["subject"])
 
     meta_bits = ["generated {}".format(datetime.datetime.now().strftime("%Y-%m-%d %H:%M"))]
-    for key in ("preset", "repeat", "seed", "compas"):
+    for key in ("preset", "repeat", "seed", "compas", "compas_pb"):
         if key in meta:
             meta_bits.append("{} {}".format(key, meta[key]))
     for name, description in (meta.get("variants") or {}).items():

@@ -121,9 +121,11 @@ Inputs (**Actions → serialization-benchmark → Run workflow**) let you pick t
 `repeat` count, the `formats`, and the versions of the subjects under test: `compas_ref` and
 `compas_pb_ref` each take either a PyPI specifier (`==2.15.1`) or a git ref (`git:main`,
 `git:some-branch`) — compas_pb commits its generated `_pb2` modules, so no protoc is needed.
-`compas_variants` (default `py3=git:remove-future`) adds formats measured against other
-compas versions in their own environments, reported as `json@<name>` — see "Comparing compas
-versions in one report" in the [README](../README.md).
+`compas_variants` (default `compas3=compas==3.0.0`) adds formats measured against other
+compas versions in their own environments, reported as `<format>@<name>` for each of
+`variant_formats` (default `json compas_pb`) — see "Comparing compas versions in one report"
+in the [README](../README.md). The locked baseline is the latest compas 2.x with the latest
+compas_pb for 2.x; each variant resolves the latest compas_pb for its own compas.
 
 Pushes to `main` and pull requests run the `quick` preset automatically. Their **size** and
 **losslessness** numbers are deterministic and meaningful; the **timing** numbers are only
@@ -211,8 +213,9 @@ To inspect the actual encodings, see `results/samples/` (per subject: `.json`, `
 `*.msgpack.json` the row-oriented tree.
 
 The optimizations were developed on the `benchmark/double-precision` branch of the external
-`compas_pb` repo and released in **compas_pb 1.1.4**, which is what the `formats` extra
-installs. To benchmark unreleased work, install that repo's branch over it
+`compas_pb` repo and released in **compas_pb 1.1.4**; the `formats` extra requires at least
+that, and the lock pins the latest release for compas 2.x (1.2.1), while the `compas3` variant
+gets the latest for compas 3 (1.3.0). To benchmark unreleased work, install that repo's branch over it
 (`uv pip install "compas_pb @ git+https://github.com/gramaziokohler/compas_pb.git@<ref>"`, or
 pass `compas_pb_ref: git:<ref>` on CI).
 

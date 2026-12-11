@@ -18,14 +18,16 @@ Subset::
 
     python -m compas_benchmarks.serialization.run --subjects mesh pointcloud --formats json
 
-Also measure ``json`` against the ``remove-future`` branch of compas, reported as ``json@py3``::
+Also measure ``json`` and ``compas_pb`` against compas 3, reported as ``json@compas3`` and
+``compas_pb@compas3`` (the variant resolves the latest compas_pb that supports compas 3)::
 
-    python -m compas_benchmarks.serialization.run --variant py3=git:remove-future
+    python -m compas_benchmarks.serialization.run --variant compas3=compas==3.0.0 --variant-formats json compas_pb
 """
 
 import argparse
 import contextlib
 import csv
+import importlib.metadata
 import os
 import sys
 import time
@@ -280,6 +282,13 @@ def write_csv(rows, out_path):
     return out_path
 
 
+def _installed_version(distribution):
+    try:
+        return importlib.metadata.version(distribution)
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
 def main():
     parser = argparse.ArgumentParser(description="COMPAS serialization benchmark (PRD phase 1).")
     parser.add_argument("--subjects", nargs="+", choices=sorted(fixtures.SUBJECTS), default=sorted(fixtures.SUBJECTS))
@@ -316,6 +325,9 @@ def main():
     print_table(rows)
     out = write_csv(rows, args.out)
     meta = {"preset": args.preset, "repeat": args.repeat, "seed": args.seed, "compas": compas.__version__}
+    compas_pb_version = _installed_version("compas_pb")
+    if compas_pb_version:
+        meta["compas_pb"] = compas_pb_version
     meta["variants"] = variant_descriptions
     meta["coverage"] = _coverage()
     html_out = report.write_html(rows, os.path.splitext(out)[0] + ".html", meta=meta)

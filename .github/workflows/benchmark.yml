@@ -31,8 +31,11 @@ on:
         description: "formats to benchmark (json, json_zip, compas_pb, compas_pb_zip, compas_pb_zstd, compas_msgpack, compas_msgpack_zstd)"
         default: "json compas_pb"
       compas_variants:
-        description: "other compas versions to also measure json against, as NAME=git:<ref> or NAME=<requirement>, space-separated; 'none' to skip"
-        default: "py3=git:remove-future"
+        description: "other compas versions to also measure against, as NAME=git:<ref> or NAME=<requirement>, space-separated; 'none' to skip"
+        default: "compas3=compas==3.0.0"
+      variant_formats:
+        description: "formats measured against each compas variant (a variant resolves its own compas_pb)"
+        default: "json compas_pb"
 
 permissions:
   contents: read
@@ -86,15 +89,19 @@ jobs:
         run: |
           uv run python -c "import compas, compas_pb, msgspec, zstandard; print('compas', compas.__version__); print('compas_pb', compas_pb.__version__)"
 
-      # Each compas variant (e.g. py3 = the remove-future branch) is measured in its own
-      # environment and reported as json@<name> in the same report; see serialization/variants.py.
+      # The locked environment is the baseline: the latest compas 2.x and the latest compas_pb
+      # for it. Each compas variant (by default compas3 = compas 3.0.0, with the latest
+      # compas_pb for compas 3) is measured in its own environment and reported as
+      # <format>@<name> in the same report; see serialization/variants.py.
       - name: Run benchmark (${{ inputs.preset || 'quick' }})
         env:
-          COMPAS_VARIANTS: ${{ inputs.compas_variants || 'py3=git:remove-future' }}
+          COMPAS_VARIANTS: ${{ inputs.compas_variants || 'compas3=compas==3.0.0' }}
+          VARIANT_FORMATS: ${{ inputs.variant_formats || 'json compas_pb' }}
         run: |
           variant_args=()
           if [ "$COMPAS_VARIANTS" != "none" ]; then
             for variant in $COMPAS_VARIANTS; do variant_args+=(--variant "$variant"); done
+            variant_args+=(--variant-formats $VARIANT_FORMATS)
           fi
           uv run python -m compas_benchmarks.serialization.run \
             --preset "$PRESET" \

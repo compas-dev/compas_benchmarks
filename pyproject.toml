@@ -53,6 +53,10 @@ dev = ["pytest>=8", "ruff>=0.9"]
 # The tooling group is always wanted; the optional formats are requested with
 # `uv sync --all-extras`, since benchmarking them means installing them.
 default-groups = ["dev"]
+# The baseline is the latest compas 2.x, with the latest compas_pb that supports it; compas 3
+# is measured next to it as a variant (`--variant compas3=compas==3.0.0`). This constrains the
+# lock only: a variant environment installs this project with compas 3 regardless.
+constraint-dependencies = ["compas<3"]
 
 [tool.uv.build-backend]
 module-name = "compas_benchmarks"
